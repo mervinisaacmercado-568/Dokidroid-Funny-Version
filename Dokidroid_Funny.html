@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dokidroid - Fun Literature Club! 📚✨</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&display=swap');
+
+        :root {
+            --ddlc-pink: #ffbde1;
+            --ddlc-dark-pink: #ff76b4;
+            --ddlc-white: #ffffff;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            background: #000;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: url('https://images.unsplash.com/photo-1541123437800-1bb1317badc2?auto=format&fit=crop&q=80&w=1000') no-repeat center center;
+            background-size: cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 189, 225, 0.2);
+            pointer-events: none;
+        }
+
+        .dialogue-box {
+            position: relative;
+            width: 90%;
+            height: 25%;
+            margin: 0 auto 20px auto;
+            background: rgba(255, 255, 255, 0.9);
+            border: 4px solid var(--ddlc-dark-pink);
+            border-radius: 15px;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10;
+            box-shadow: 0 0 20px rgba(255, 118, 180, 0.5);
+        }
+
+        .name-tag {
+            position: absolute;
+            top: -25px;
+            left: 20px;
+            background: var(--ddlc-dark-pink);
+            color: white;
+            padding: 5px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border: 2px solid white;
+        }
+
+        .sprite-container {
+            position: absolute;
+            bottom: 20%;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+
+        .character {
+            height: 70vh;
+            transition: transform 0.3s ease, filter 0.3s ease;
+        }
+
+        .character.active {
+            transform: scale(1.05);
+            filter: brightness(1);
+        }
+
+        #choice-container {
+            display: none;
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            z-index: 100;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .choice-btn {
+            background: white;
+            border: 3px solid var(--ddlc-dark-pink);
+            padding: 15px;
+            border-radius: 30px;
+            text-align: center;
+            font-weight: bold;
+            color: var(--ddlc-dark-pink);
+            cursor: pointer;
+            box-shadow: 0 4px 0px var(--ddlc-dark-pink);
+        }
+
+        #poem-game {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fff9f0;
+            z-index: 100;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .word-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 50px;
+        }
+
+        .word-btn {
+            background: white;
+            border: 2px solid #ffbde1;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            color: #d16294;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        #file-explorer {
+            display: none;
+            position: absolute;
+            top: 10%;
+            left: 5%;
+            width: 90%;
+            height: 80%;
+            background: #222;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 15px;
+            border: 2px solid #555;
+            z-index: 200;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .glitch {
+            animation: glitch 0.2s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-5px, 5px); }
+            40% { transform: translate(-5px, -5px); }
+            60% { transform: translate(5px, 5px); }
+            80% { transform: translate(5px, -5px); }
+            100% { transform: translate(0); }
+        }
+
+        .nav-btns {
+            position: absolute;
+            bottom: 5px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.5);
+            border: none;
+            color: #ff76b4;
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container" onclick="game.advance()">
+        <div class="overlay"></div>
+        <div class="sprite-container" id="sprites"></div>
+        <div id="choice-container"></div>
+        <div class="dialogue-box" id="dialogue-box">
+            <div class="name-tag" id="name-tag">Sayori</div>
+            <div id="text-content" class="text-xl text-gray-800 leading-relaxed">
+                Click to start Dokidroid...
+            </div>
+        </div>
+        <div class="nav-btns">
+            <button class="nav-btn" onclick="game.toggleFiles(event)">FILES</button>
+            <button class="nav-btn">SAVE</button>
+            <button class="nav-btn">LOAD</button>
+            <button class="nav-btn">SKIP</button>
+        </div>
+    </div>
+
+    <div id="poem-game">
+        <h2 class="text-2xl font-bold text-pink-500">Pick a word!</h2>
+        <div class="flex justify-between px-10 mt-4">
+            <div id="notebook-dots">
+                <span class="text-4xl">📝</span>
+                <span id="poem-count" class="text-xl font-bold">0/20</span>
+            </div>
+            <div id="chibi-zone" class="flex gap-4 text-5xl">
+                <div id="chibi-sayori" class="transition-transform duration-200">🎀</div>
+                <div id="chibi-natsuki" class="transition-transform duration-200">🧁</div>
+                <div id="chibi-yuri" class="transition-transform duration-200">📖</div>
+            </div>
+        </div>
+        <div class="word-grid" id="word-grid"></div>
+    </div>
+
+    <div id="file-explorer">
+        <div class="flex justify-between mb-4">
+            <span>root/characters/</span>
+            <button onclick="game.toggleFiles(event)" class="text-red-500 font-bold">[X]</button>
+        </div>
+        <div id="file-list"></div>
+    </div>
+
+    <script>
+        const script = [
+            { name: "Sayori", text: "Heeeyyy!!", char: "sayori" },
+            { name: "Sayori", text: "I've been waiting for you! Ready to see the club?", char: "sayori" },
+            { name: "Monika", text: "Oh, you actually came! Welcome to the Literature Club!", char: "monika" },
+            { name: "Natsuki", text: "Oh cool, a new member! Do you like cupcakes?", char: "natsuki" },
+            { name: "Yuri", text: "Welcome! We're so happy to have you join us.", char: "yuri" },
+            { 
+                type: "choice", 
+                choices: [
+                    { text: "Help Natsuki with baking", next: 6 },
+                    { text: "Read with Yuri", next: 8 }
+                ]
+            },
+            { name: "Natsuki", text: "You're gonna help? Awesome! But don't eat all the frosting!", char: "natsuki", jump: 10 },
+            { name: "", text: "(You and Natsuki make the BEST cupcakes ever!)", jump: 10 },
+            { name: "Yuri", text: "I have a spare copy of this book. Want to read together?", char: "yuri", jump: 10 },
+            { name: "", text: "(You spend a nice afternoon reading with Yuri!)", jump: 10 },
+            { name: "Monika", text: "Okay everyone! Time to write some poems!", char: "monika" },
+            { name: "System", text: "Poem mini-game starting...", action: "startPoem" },
+            { name: "Sayori", text: "Good morning! Did you write something fun?", char: "sayori" },
+            { name: "Monika", text: "Wait... where did Sayori go?", char: "monika" },
+            { name: "Natsuki", text: "She went to get more snacks from the cafeteria!", char: "natsuki" },
+            { name: "Yuri", text: "She'll be back in a minute with cookies!", char: "yuri" },
+            { name: "Sayori", text: "I'M BACK! And I brought CHOCOLATE CHIP COOKIES!!", char: "sayori" },
+            { name: "Monika", text: "Yay! Okay everyone, let's share our poems!", char: "monika" },
+            { name: "Natsuki", text: "I wrote a poem about my cat! Want to hear it?", char: "natsuki" },
+            { name: "Yuri", text: "I wrote about rainy days and hot tea.", char: "yuri" },
+            { name: "Sayori", text: "Mine is about rainbows and sunshine!", char: "sayori" },
+            { name: "Monika", text: "These are all so creative! Great job everyone!", char: "monika" },
+            { name: "Monika", text: "Same time next week?", char: "monika" },
+            { name: "Everyone", text: "Literature Club forever!", char: "monika" },
+            { name: "System", text: "Thanks for playing! Click to restart the fun!", jump: 0 }
+        ];
+
+        const wordBank = {
+            sayori: ["Happiness", "Sunshine", "Rainbow", "Giggle", "Dance", "Friends", "Cookies", "Bubbles"],
+            natsuki: ["Cupcake", "Sprinkles", "Sugar", "Pink", "Kitten", "Strawberry", "Bouncy", "Sparkle"],
+            yuri: ["Peaceful", "Cozy", "Mystery", "Library", "Starlight", "Elegant", "Graceful", "Moonlight"]
+        };
+
+        class Dokidroid {
+            constructor() {
+                this.index = 0;
+                this.isTyping = false;
+                this.poemCount = 0;
+                this.characters = {
+                    sayori: { active: true, img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sayori&hair=bob&hairColor=edb27a" },
+                    natsuki: { active: true, img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Natsuki&hair=sideShave&hairColor=f19eb5" },
+                    yuri: { active: true, img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Yuri&hair=long&hairColor=4b3d8e" },
+                    monika: { active: true, img: "https://api.dicebear.com/7.x/avataaars/svg?seed=Monika&hair=long&hairColor=72411e" }
+                };
+                this.init();
+            }
+
+            init() {
+                this.renderFileList();
+                this.renderText();
+                this.updateSprites();
+            }
+
+            advance() {
+                if (document.getElementById('choice-container').style.display === 'flex') return;
+                if (this.isTyping) { this.completeText(); return; }
+
+                const current = script[this.index];
+                if (current.jump !== undefined) {
+                    this.index = current.jump;
+                } else {
+                    this.index++;
+                }
+
+                if (this.index >= script.length) this.index = 0;
+                
+                const line = script[this.index];
+                if (line.type === "choice") {
+                    this.showChoices(line.choices);
+                    return;
+                }
+                if (line.action === "startPoem") {
+                    this.showPoemGame();
+                    return;
+                }
+                if (line.glitch) {
+                    document.getElementById('game-container').classList.add('glitch');
+                    setTimeout(() => document.getElementById('game-container').classList.remove('glitch'), 500);
+                }
+
+                this.renderText();
+                this.updateSprites();
+            }
+
+            renderText() {
+                const line = script[this.index];
+                const nameTag = document.getElementById('name-tag');
+                const textEl = document.getElementById('text-content');
+                nameTag.innerText = line.name;
+                textEl.innerHTML = "";
+                this.isTyping = true;
+                let i = 0;
+                const type = () => {
+                    if (i < line.text.length && this.isTyping) {
+                        textEl.innerHTML += line.text.charAt(i);
+                        i++;
+                        setTimeout(type, 30);
+                    } else { this.isTyping = false; }
+                };
+                type();
+            }
+
+            completeText() {
+                this.isTyping = false;
+                document.getElementById('text-content').innerText = script[this.index].text;
+            }
+
+            updateSprites() {
+                const container = document.getElementById('sprites');
+                const line = script[this.index];
+                container.innerHTML = "";
+                if (line.char && this.characters[line.char].active) {
+                    container.innerHTML = `<img src="${this.characters[line.char].img}" class="character active">`;
+                }
+            }
+
+            showChoices(choices) {
+                const container = document.getElementById('choice-container');
+                container.innerHTML = "";
+                container.style.display = "flex";
+                choices.forEach(c => {
+                    const b = document.createElement('div');
+                    b.className = "choice-btn";
+                    b.innerText = c.text;
+                    b.onclick = (e) => {
+                        e.stopPropagation();
+                        this.index = c.next;
+                        container.style.display = "none";
+                        this.renderText();
+                        this.updateSprites();
+                    };
+                    container.appendChild(b);
+                });
+            }
+
+            showPoemGame() {
+                // Revert answer count to zero when another sequence/game starts
+                this.poemCount = 0;
+                document.getElementById('poem-count').innerText = `0/20`;
+                document.getElementById('poem-game').style.display = 'block';
+                this.refreshWords();
+            }
+
+            refreshWords() {
+                const grid = document.getElementById('word-grid');
+                grid.innerHTML = "";
+                const allWords = [...wordBank.sayori, ...wordBank.natsuki, ...wordBank.yuri];
+                const shuffled = allWords.sort(() => 0.5 - Math.random()).slice(0, 4);
+                shuffled.forEach(w => {
+                    const btn = document.createElement('button');
+                    btn.className = "word-btn";
+                    btn.innerText = w;
+                    btn.onclick = () => this.pickWord(w);
+                    grid.appendChild(btn);
+                });
+            }
+
+            pickWord(word) {
+                this.poemCount++;
+                document.getElementById('poem-count').innerText = `${this.poemCount}/20`;
+                
+                let girl = "";
+                if (wordBank.sayori.includes(word)) girl = "sayori";
+                if (wordBank.natsuki.includes(word)) girl = "natsuki";
+                if (wordBank.yuri.includes(word)) girl = "yuri";
+
+                if (girl) {
+                    const chibi = document.getElementById(`chibi-${girl}`);
+                    chibi.style.transform = "translateY(-30px)";
+                    setTimeout(() => chibi.style.transform = "translateY(0)", 200);
+                }
+
+                if (this.poemCount >= 20) {
+                    document.getElementById('poem-game').style.display = 'none';
+                    this.advance();
+                } else { this.refreshWords(); }
+            }
+
+            toggleFiles(e) {
+                e.stopPropagation();
+                const fe = document.getElementById('file-explorer');
+                fe.style.display = fe.style.display === 'block' ? 'none' : 'block';
+            }
+
+            renderFileList() {
+                const list = document.getElementById('file-list');
+                list.innerHTML = "";
+                Object.keys(this.characters).forEach(name => {
+                    if (this.characters[name].active) {
+                        const div = document.createElement('div');
+                        div.className = "file-item";
+                        div.innerHTML = `<span>${name}.chr ✨</span><button onclick="game.deleteChar('${name}')" class="text-blue-500">[VACATION]</button>`;
+                        list.appendChild(div);
+                    } else {
+                        const div = document.createElement('div');
+                        div.className = "file-item";
+                        div.innerHTML = `<span>${name}.chr 🏖️ (on vacation)</span>`;
+                        list.appendChild(div);
+                    }
+                });
+            }
+
+            deleteChar(name) {
+                if (confirm(`Send ${name} on vacation? They'll come back refreshed!`)) {
+                    this.characters[name].active = false;
+                    document.getElementById('game-container').style.background = 'url(https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&q=80&w=1000) no-repeat center center';
+                    document.getElementById('game-container').style.backgroundSize = 'cover';
+                    setTimeout(() => {
+                        this.characters[name].active = true; // They come back!
+                        document.getElementById('game-container').style.background = 'url(https://images.unsplash.com/photo-1541123437800-1bb1317badc2?auto=format&fit=crop&q=80&w=1000) no-repeat center center';
+                        document.getElementById('game-container').style.backgroundSize = 'cover';
+                        this.renderFileList();
+                        this.updateSprites();
+                        alert(`${name} is back from vacation and feeling great!`);
+                    }, 3000);
+                }
+            }
+        }
+
+        const game = new Dokidroid();
+    </script>
+</body>
+</html>
+
